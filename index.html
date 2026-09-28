@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Multi-tenant loyalty SaaS - Phase 1 proposal with a live demo.">
+<title>Loyalty SaaS Phase 1 - proposal by Josinaldo</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="head"><h1>Loyalty SaaS, Phase 1</h1><p>Proposal for Mehdi, prepared by Josinaldo</p></div>
+    <div class="tabs" role="tablist" aria-label="Proposal sections">
+      <button role="tab" aria-selected="true" data-page="demo" aria-controls="demo">Live demo</button>
+      <button role="tab" aria-selected="false" data-page="arch" aria-controls="arch">Architecture</button>
+      <button role="tab" aria-selected="false" data-page="plan" aria-controls="plan">Delivery</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+<section id="demo" role="tabpanel">
+  <div class="demohead">
+    <p>A working concept with two sample merchants on one platform. Switch merchant and role to see data isolation and permissions, and watch every action land in the event stream the Wallet specialist will plug into later.</p>
+    <div class="guiderow"><ol class="guide" id="guide"></ol><button class="reset" id="reset">Reset demo</button></div>
+  </div>
+
+  <div class="bar">
+    <div class="ctl"><span class="cl">Merchant</span><div class="seg" id="tenantseg"></div></div>
+    <div class="ctl"><span class="cl">Signed in as</span><div class="seg" id="roleseg"></div></div>
+  </div>
+
+  <div class="stage">
+    <div class="phonewrap">
+      <div class="phone"><div class="pscreen" id="pscreen">
+        <div class="pbar"><span id="pclock">9:41</span><div class="lang" id="lang"></div></div>
+        <div class="pview" id="pview"></div>
+        <div id="psheet"></div>
+      </div></div>
+      <p class="caption">Customer, on their own phone. No app to install.</p>
+    </div>
+    <div class="dash" id="dash"></div>
+  </div>
+
+  <div class="events">
+    <div class="evhead"><h2>Event stream</h2><span>Every change is published once, tagged with the merchant. In Phase 2 a Wallet adapter subscribes here and updates passes, without touching the core.</span></div>
+    <div class="tw"><table class="evt"><thead><tr><th>Time</th><th>Event</th><th>Merchant</th><th>Card</th><th>Details</th><th>Wallet sync</th></tr></thead><tbody id="evbody"></tbody></table></div>
+  </div>
+</section>
+
+<section id="arch" role="tabpanel" hidden>
+  <h2 class="pt">A lean core that Wallet plugs into later</h2>
+  <p class="lead">One API serves every screen. Merchant data is isolated in the database itself, and loyalty changes go out as events, so Apple Wallet and Google Wallet become adapters rather than a rebuild.</p>
+
+  <div class="diagram">
+    <div class="drow three">
+      <div class="dbox"><b>Super admin</b><span>Merchants, plans, platform health</span></div>
+      <div class="dbox"><b>Merchant app</b><span>Owner, manager, and cashier roles</span></div>
+      <div class="dbox"><b>Customer web</b><span>QR join and loyalty card, in FR, AR, EN</span></div>
+    </div>
+    <div class="dl">One REST API, documented with OpenAPI</div>
+    <div class="dbox core"><b>API (NestJS)</b>
+      <div class="mods">
+        <div class="mod"><b>Auth and roles</b>Permissions per role, checked on every route</div>
+        <div class="mod"><b>Tenancy</b>Merchant taken from the login token, never from the request</div>
+        <div class="mod"><b>Loyalty engine</b>Stamps and points as swappable rules</div>
+        <div class="mod"><b>Rewards and offers</b>Unlock, redeem, campaigns</div>
+        <div class="mod"><b>Billing</b>Plans and limits, payment provider behind an adapter</div>
+      </div>
+    </div>
+    <div class="drow two">
+      <div class="dbox"><b>PostgreSQL with row-level security</b><span>Every table carries merchant_id. The database refuses cross-merchant reads, even if code has a bug.</span></div>
+      <div class="dbox"><b>Event outbox and queue</b><span>Card and reward changes saved as events in the same transaction, then delivered to subscribers.</span></div>
+    </div>
+    <div class="dl">Phase 2, added by the Wallet specialist</div>
+    <div class="drow two ph2">
+      <div class="dbox"><b>Apple Wallet adapter</b><span>Signs passes and serves Apple's pass update web service</span></div>
+      <div class="dbox"><b>Google Wallet adapter</b><span>Syncs loyalty classes and objects through Google's API</span></div>
+    </div>
+  </div>
+
+  <h3 class="st">How the core maps to Wallet</h3>
+  <p class="lead" style="margin-bottom:12px">These fields exist in Phase 1, so the Wallet developer only writes the adapters.</p>
+  <div class="tw"><table class="spec">
+    <thead><tr><th>Core record</th><th>Apple Wallet</th><th>Google Wallet</th></tr></thead>
+    <tbody>
+      <tr><td>Loyalty program, per merchant</td><td>Pass template and design</td><td>Loyalty class</td></tr>
+      <tr><td>Customer card</td><td>Pass serial number and auth token</td><td>Loyalty object</td></tr>
+      <tr><td>Member code</td><td>Pass barcode</td><td>Object barcode</td></tr>
+      <tr><td>Stamps or points balance</td><td>Pass fields</td><td>Loyalty points</td></tr>
+      <tr><td>Offers</td><td>Back fields and change messages</td><td>Messages</td></tr>
+      <tr><td>Card updated_at</td><td>Answers "passes updated since"</td><td>Triggers an object update</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="st">Stack and why</h3>
+  <div class="tw"><table class="spec">
+    <tbody>
+      <tr><td>Backend</td><td>Node.js, NestJS, TypeScript</td><td>Modular structure, so a second developer finds the loyalty and Wallet boundaries fast.</td></tr>
+      <tr><td>Database</td><td>PostgreSQL, Prisma</td><td>Row-level security for merchant isolation, strong reporting for analytics.</td></tr>
+      <tr><td>Dashboards</td><td>Next.js</td><td>Super admin, merchant, and cashier screens in one codebase, role-gated.</td></tr>
+      <tr><td>Customer side</td><td>Mobile web</td><td>Scanning a QR opens a page instantly. It's also where "Add to Wallet" buttons go later.</td></tr>
+      <tr><td>Queue</td><td>Redis with BullMQ</td><td>Delivers events reliably, with retries, to Wallet adapters and future SMS or WhatsApp.</td></tr>
+      <tr><td>Billing</td><td>Provider adapter</td><td>Stripe doesn't support Moroccan accounts, so plans and limits live in the core and the provider plugs in.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="plan" role="tabpanel" hidden>
+  <h2 class="pt">Two weeks, with something to test every few days</h2>
+  <p class="lead">Staging access from day two and an update at the end of every day. The spec is locked before day one, so the timeline holds.</p>
+  <div class="weeks four">
+    <div class="wk"><b>Days 1-2</b><p>Architecture, multi-tenancy with row-level security, login and roles, super admin merchant setup.</p></div>
+    <div class="wk"><b>Days 3-5</b><p>Loyalty engine for stamps and points, QR registration in French, Arabic, and English, cashier scan, stamp, and redeem.</p></div>
+    <div class="wk"><b>Days 6-8</b><p>Merchant dashboard: customers, transactions, rewards setup, offers, and analytics.</p></div>
+    <div class="wk"><b>Days 9-10</b><p>Plans and limits, Wallet event outbox, security review, testing, deployment, and handover.</p></div>
+  </div>
+
+  <h3 class="st">Handover pack for the Wallet specialist</h3>
+  <div class="cards4">
+    <div><b>API docs</b><span>OpenAPI spec for every endpoint, ready to import.</span></div>
+    <div><b>Event contracts</b><span>Each event's name, fields, and when it fires.</span></div>
+    <div><b>Wallet mapping</b><span>Which core fields feed each Apple and Google field.</span></div>
+    <div><b>Test merchant</b><span>Seeded data on staging to build and test passes against.</span></div>
+  </div>
+
+  <h3 class="st">Kept out of Phase 1, as you planned</h3>
+  <p class="lead">AI features, WhatsApp and SMS, advanced gamification, POS integrations, and predictive analytics. The event stream is where each of them connects later.</p>
+
+  <div class="q">
+    <p>One question before we go further: will a customer have one account across all merchants on the platform, or a separate card at each one?</p>
+    <small>It's the biggest decision in the data model, and it also affects privacy and how Wallet passes are issued.</small>
+  </div>
+</section>
+</main>
+<script src="/app.js" defer></script>
+</body>
+</html>

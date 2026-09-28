@@ -1,0 +1,10 @@
+{
+  "name": "loyalty-saas-proposal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-tenant loyalty SaaS Phase 1 proposal with a live demo (static, Vercel-ready).",
+  "scripts": {
+    "dev": "node init && npx --yes serve . -l 3000",
+    "deploy": "npx --yes vercel --prod"
+  }
+}
